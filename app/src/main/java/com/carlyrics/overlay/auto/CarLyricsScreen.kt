@@ -1,14 +1,21 @@
 package com.carlyrics.overlay.auto
 
+import android.graphics.Bitmap
+import android.text.SpannableString
+import android.text.Spanned
 import androidx.car.app.CarContext
 import androidx.car.app.Screen
 import androidx.car.app.model.Action
+import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarColor
+import androidx.car.app.model.CarIcon
+import androidx.car.app.model.ForegroundCarColorSpan
 import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Pane
 import androidx.car.app.model.PaneTemplate
 import androidx.car.app.model.Row
 import androidx.car.app.model.Template
+import androidx.core.graphics.drawable.IconCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.carlyrics.overlay.R
@@ -29,11 +36,9 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Android Auto template screen that displays live synchronized lyrics from Spotify
- * (with fallback to other music players) and provides quick -200ms / +200ms sync buttons.
- *
- * Refreshes the template only when the rendered lyric line or track state actually changes
- * to stay smooth and respectful of Android Auto's template refresh limits.
+ * Android Auto template screen displaying live synchronized lyrics from Spotify,
+ * rounded album art, highlighted active lyric line, direct Play/Pause & Next controls
+ * in the header ActionStrip, and quick -200ms / +200ms sync offset buttons.
  */
 class CarLyricsScreen(carContext: CarContext) : Screen(carContext), DefaultLifecycleObserver {
 
@@ -48,6 +53,9 @@ class CarLyricsScreen(carContext: CarContext) : Screen(carContext), DefaultLifec
     private var currentTrackKey: String? = null
     private var currentLines: List<LyricLine> = emptyList()
     private var lyricsStatus: LyricsStatus = LyricsStatus.IDLE
+
+    private val placeholderArt: Bitmap by lazy { CarArtworkRenderer.renderPlaceholderArt() }
+    private var currentArtBitmap: Bitmap? = null
 
     private var uiState: AutoLyricsUiState = AutoLyricsUiState.Idle
 
@@ -68,6 +76,7 @@ class CarLyricsScreen(carContext: CarContext) : Screen(carContext), DefaultLifec
         pollJob?.cancel()
         fetchJob?.cancel()
         screenScope.cancel()
+        currentArtBitmap = null
     }
 
     override fun onGetTemplate(): Template {
@@ -82,8 +91,16 @@ class CarLyricsScreen(carContext: CarContext) : Screen(carContext), DefaultLifec
 
         val state = uiState
         val offsetLabel = formatOffset(preferences.syncOffsetMs)
+        val isPlaying = state !is AutoLyricsUiState.Idle
 
-        val paneBuilder = Pane.Builder()
+        val artworkBitmap = if (isPlaying) {
+            currentArtBitmap ?: placeholderArt
+        } else {
+            placeholderArt
+        }
+        val artworkIcon = CarIcon.Builder(IconCompat.createWithBitmap(artworkBitmap)).build()
+
+        val paneBuilder = Pane.Builder().setImage(artworkIcon)
         val headerTitle: String
 
         when (state) {
@@ -91,8 +108,8 @@ class CarLyricsScreen(carContext: CarContext) : Screen(carContext), DefaultLifec
                 headerTitle = carContext.getString(R.string.app_name)
                 paneBuilder.addRow(
                     Row.Builder()
-                        .setTitle("Putar lagu di Spotify")
-                        .addText("Lirik sinkron akan muncul otomatis di sini")
+                        .setTitle(highlightAccent("♪ Putar lagu di Spotify"))
+                        .addText("Lirik sinkron & cover album akan tampil otomatis")
                         .build()
                 )
                 paneBuilder.addRow(
@@ -107,7 +124,7 @@ class CarLyricsScreen(carContext: CarContext) : Screen(carContext), DefaultLifec
                 headerTitle = state.trackHeader
                 paneBuilder.addRow(
                     Row.Builder()
-                        .setTitle(carContext.getString(R.string.overlay_loading_lyrics))
+                        .setTitle(highlightAccent("♪ ${carContext.getString(R.string.overlay_loading_lyrics)}"))
                         .addText("Mengambil lirik sinkron dari LRCLIB")
                         .build()
                 )
@@ -131,18 +148,22 @@ class CarLyricsScreen(carContext: CarContext) : Screen(carContext), DefaultLifec
 
             is AutoLyricsUiState.Showing -> {
                 headerTitle = state.trackHeader
-                val activeRowBuilder = Row.Builder().setTitle(state.activeLine)
+
+                // Row 1: Highlighted Active Lyric + Next Lyric Preview
+                val activeRowBuilder = Row.Builder()
+                    .setTitle(highlightActiveLyric(state.activeLine))
                 if (state.nextLine.isNotBlank()) {
                     activeRowBuilder.addText(state.nextLine)
                 }
                 paneBuilder.addRow(activeRowBuilder.build())
 
+                // Row 2: Upcoming Line + Sync Offset
                 val secondRowBuilder = Row.Builder()
                 if (state.followingLine.isNotBlank()) {
                     secondRowBuilder.setTitle(state.followingLine)
-                    secondRowBuilder.addText("Sync: $offsetLabel")
+                    secondRowBuilder.addText("Sync offset: $offsetLabel")
                 } else {
-                    secondRowBuilder.setTitle("Sync: $offsetLabel")
+                    secondRowBuilder.setTitle("Sync offset: $offsetLabel")
                 }
                 paneBuilder.addRow(secondRowBuilder.build())
             }
@@ -167,10 +188,65 @@ class CarLyricsScreen(carContext: CarContext) : Screen(carContext), DefaultLifec
                 .build()
         )
 
+        // Header ActionStrip: Play/Pause + Next Track directly from the Toyota touchscreen
+        val playPauseIcon = CarIcon.Builder(
+            IconCompat.createWithResource(
+                carContext,
+                if (isPlaying) R.drawable.ic_auto_pause else R.drawable.ic_auto_play
+            )
+        ).build()
+
+        val nextIcon = CarIcon.Builder(
+            IconCompat.createWithResource(carContext, R.drawable.ic_auto_next)
+        ).build()
+
+        val actionStrip = ActionStrip.Builder()
+            .addAction(
+                Action.Builder()
+                    .setIcon(playPauseIcon)
+                    .setOnClickListener {
+                        mediaTracker.togglePlayPause()
+                    }
+                    .build()
+            )
+            .addAction(
+                Action.Builder()
+                    .setIcon(nextIcon)
+                    .setOnClickListener {
+                        mediaTracker.skipToNext()
+                    }
+                    .build()
+            )
+            .build()
+
         return PaneTemplate.Builder(paneBuilder.build())
             .setTitle(headerTitle)
             .setHeaderAction(Action.APP_ICON)
+            .setActionStrip(actionStrip)
             .build()
+    }
+
+    private fun highlightActiveLyric(lyric: String): CharSequence {
+        val text = "♪ $lyric"
+        return SpannableString(text).apply {
+            setSpan(
+                ForegroundCarColorSpan.create(CarColor.GREEN),
+                0,
+                1,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+    }
+
+    private fun highlightAccent(text: String): CharSequence {
+        return SpannableString(text).apply {
+            setSpan(
+                ForegroundCarColorSpan.create(CarColor.GREEN),
+                0,
+                text.length,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
     }
 
     private fun adjustSyncOffset(deltaMs: Int) {
@@ -200,16 +276,20 @@ class CarLyricsScreen(carContext: CarContext) : Screen(carContext), DefaultLifec
         }
 
         val header = if (snapshot.artist.isNotBlank()) {
-            "♪ ${snapshot.title} - ${snapshot.artist}"
+            "${snapshot.title} • ${snapshot.artist}"
         } else {
-            "♪ ${snapshot.title}"
+            snapshot.title
         }
 
         if (snapshot.trackKey != currentTrackKey) {
             currentTrackKey = snapshot.trackKey
             currentLines = emptyList()
             lyricsStatus = LyricsStatus.LOADING
+            refreshAlbumArt()
             fetchLyrics(snapshot.trackKey, snapshot.artist, snapshot.title, snapshot.durationMs)
+        } else if (currentArtBitmap == null) {
+            // Spotify occasionally attaches album art slightly after track metadata arrives
+            refreshAlbumArt()
         }
 
         val nextState = when (lyricsStatus) {
@@ -222,17 +302,23 @@ class CarLyricsScreen(carContext: CarContext) : Screen(carContext), DefaultLifec
                     trackHeader = header,
                     activeLine = activeLine,
                     nextLine = nextLine,
-                    followingLine = followingLine
+                    followingLine = followingLine,
+                    hasArt = currentArtBitmap != null
                 )
             }
 
-            LyricsStatus.LOADING -> AutoLyricsUiState.Loading(header)
-            LyricsStatus.UNAVAILABLE -> AutoLyricsUiState.Unavailable(header, isOffline = false)
-            LyricsStatus.OFFLINE -> AutoLyricsUiState.Unavailable(header, isOffline = true)
+            LyricsStatus.LOADING -> AutoLyricsUiState.Loading(header, currentArtBitmap != null)
+            LyricsStatus.UNAVAILABLE -> AutoLyricsUiState.Unavailable(header, isOffline = false, hasArt = currentArtBitmap != null)
+            LyricsStatus.OFFLINE -> AutoLyricsUiState.Unavailable(header, isOffline = true, hasArt = currentArtBitmap != null)
             LyricsStatus.IDLE -> AutoLyricsUiState.Idle
         }
 
         updateUiState(nextState)
+    }
+
+    private fun refreshAlbumArt() {
+        val rawArt = mediaTracker.getActiveAlbumArt()
+        currentArtBitmap = rawArt?.let { CarArtworkRenderer.renderRoundedAlbumArt(it) }
     }
 
     private fun fetchLyrics(
@@ -284,13 +370,19 @@ class CarLyricsScreen(carContext: CarContext) : Screen(carContext), DefaultLifec
 
     private sealed interface AutoLyricsUiState {
         data object Idle : AutoLyricsUiState
-        data class Loading(val trackHeader: String) : AutoLyricsUiState
-        data class Unavailable(val trackHeader: String, val isOffline: Boolean) : AutoLyricsUiState
+        data class Loading(val trackHeader: String, val hasArt: Boolean) : AutoLyricsUiState
+        data class Unavailable(
+            val trackHeader: String,
+            val isOffline: Boolean,
+            val hasArt: Boolean
+        ) : AutoLyricsUiState
+
         data class Showing(
             val trackHeader: String,
             val activeLine: String,
             val nextLine: String,
-            val followingLine: String
+            val followingLine: String,
+            val hasArt: Boolean
         ) : AutoLyricsUiState
     }
 

@@ -68,6 +68,45 @@ class MediaSessionTracker(context: Context) {
         )
     }
 
+    /**
+     * Fetches the current track's album art bitmap from the active media session (only call on track change).
+     */
+    fun getActiveAlbumArt(): android.graphics.Bitmap? {
+        val controller = getPreferredController() ?: return null
+        val metadata = controller.metadata ?: return null
+        return metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+            ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_ART)
+            ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+    }
+
+    fun togglePlayPause() {
+        val controller = getPreferredController() ?: return
+        val isPlaying = controller.playbackState?.state == PlaybackState.STATE_PLAYING
+        if (isPlaying) {
+            controller.transportControls.pause()
+        } else {
+            controller.transportControls.play()
+        }
+    }
+
+    fun skipToNext() {
+        val controller = getPreferredController() ?: return
+        controller.transportControls.skipToNext()
+    }
+
+    private fun getPreferredController(): MediaController? {
+        if (!MediaNotificationListener.isEnabled(appContext)) return null
+        val controllers = try {
+            mediaSessionManager.getActiveSessions(MediaNotificationListener.componentName(appContext))
+        } catch (_: SecurityException) {
+            return null
+        } catch (_: Exception) {
+            return null
+        }
+        if (controllers.isEmpty()) return null
+        return selectPreferredController(controllers)
+    }
+
     private fun selectPreferredController(controllers: List<MediaController>): MediaController? {
         val validControllers = controllers.filter { controller ->
             val title = controller.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
