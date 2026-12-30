@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">CarLyrics Overlay</string>
-    <string name="app_subtitle">Real-time synced lyrics pill over Google Maps</string>
+    <string name="app_subtitle">Synced Spotify lyrics over navigation</string>
     <string name="notification_listener_label">CarLyrics Media Listener</string>
 
     <string name="notification_channel_name">Lyrics Overlay Service</string>
@@ -14,30 +14,43 @@
     <string name="overlay_lyrics_unavailable">Lirik tidak tersedia</string>
     <string name="overlay_offline_lyrics">Lirik tidak tersedia (offline)</string>
 
+    <string name="status_active">● ACTIVE</string>
+    <string name="status_standby">● STANDBY</string>
+    <string name="status_setup">● SETUP</string>
+
     <string name="section_permissions">Required Permissions</string>
-    <string name="section_controls">Overlay Controls</string>
-    <string name="section_customization">Live Customization</string>
+    <string name="section_customization">Cockpit Styling</string>
+    <string name="perm_summary_ready">All Ready</string>
+    <string name="perm_summary_needed">Action Needed</string>
 
     <string name="perm_overlay_title">Display Over Other Apps</string>
-    <string name="perm_overlay_desc">Allows the click-through lyrics pill to float above Google Maps</string>
+    <string name="perm_overlay_desc">Float the click-through lyrics pill above Google Maps</string>
     <string name="perm_listener_title">Notification Access</string>
-    <string name="perm_listener_desc">Reads active track title, artist, and playback timing from Spotify</string>
+    <string name="perm_listener_desc">Read active track title, artist &amp; timing from Spotify</string>
     <string name="perm_notifications_title">Notifications</string>
-    <string name="perm_notifications_desc">Required on Android 13+ to show the active overlay status and Stop button</string>
+    <string name="perm_notifications_desc">Show active overlay status with quick Stop button</string>
 
-    <string name="status_granted">Granted</string>
-    <string name="status_required">Tap to Grant</string>
+    <string name="status_granted">✓ Granted</string>
+    <string name="status_required">Grant</string>
 
-    <string name="btn_start_overlay">Start Overlay</string>
-    <string name="btn_stop_overlay">Stop Overlay</string>
+    <string name="btn_start_overlay">Start Lyrics Overlay</string>
+    <string name="btn_stop_overlay">Stop Lyrics Overlay</string>
     <string name="btn_grant_permissions_first">Grant Permissions to Start</string>
 
     <string name="preview_mode_title">Test Preview Mode</string>
-    <string name="preview_mode_desc">Show sample synced lyrics immediately to adjust style &amp; position</string>
+    <string name="preview_mode_desc">Show sample lyrics over apps without playing Spotify</string>
 
-    <string name="setting_sync_offset">Bluetooth Audio Sync Offset</string>
+    <string name="preset_compact">Compact</string>
+    <string name="preset_balanced">Balanced</string>
+    <string name="preset_big_screen">Big Screen</string>
+
+    <string name="setting_sync_offset">Bluetooth Audio Sync</string>
+    <string name="setting_sync_offset_desc">Compensate car Bluetooth audio delay</string>
     <string name="setting_font_size">Lyric Font Size</string>
-    <string name="setting_pill_opacity">Pill Background Opacity</string>
-    <string name="setting_bottom_margin">Bottom Margin (Vertical Position)</string>
-    <string name="btn_reset_defaults">Reset Defaults</string>
+    <string name="setting_font_size_desc">Adjust readability at driving distance</string>
+    <string name="setting_pill_opacity">Glass Pill Opacity</string>
+    <string name="setting_pill_opacity_desc">Balance frosted contrast over bright maps</string>
+    <string name="setting_bottom_margin">Bottom Margin</string>
+    <string name="setting_bottom_margin_desc">Lift pill above Google Maps ETA bar</string>
+    <string name="btn_reset_defaults">Reset</string>
 </resources>

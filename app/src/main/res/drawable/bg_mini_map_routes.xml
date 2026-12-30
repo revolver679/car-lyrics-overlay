@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp"
+    android:height="120dp"
+    android:viewportWidth="320"
+    android:viewportHeight="120">
+    <!-- Subtle dark city grid lines -->
+    <path
+        android:pathData="M0,30 L320,18 M0,75 L320,62 M0,105 L320,96 M58,0 L42,120 M128,0 L118,120 M210,0 L228,120 M276,0 L292,120"
+        android:strokeWidth="1"
+        android:strokeColor="#1A94A3B8" />
+    <!-- Glowing navigation route line -->
+    <path
+        android:pathData="M155,120 C156,92 162,74 176,56 C188,40 184,22 214,8"
+        android:strokeWidth="7"
+        android:strokeColor="#2838BDF8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M155,120 C156,92 162,74 176,56 C188,40 184,22 214,8"
+        android:strokeWidth="3"
+        android:strokeColor="#CC38BDF8"
+        android:strokeLineCap="round" />
+    <!-- Navigation chevron dot -->
+    <path
+        android:fillColor="#FF38BDF8"
+        android:pathData="M160,64 L167,79 L160,75 L153,79 Z" />
+</vector>
