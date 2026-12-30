@@ -16,9 +16,9 @@
         android:minWidth="@dimen/overlay_pill_min_width"
         android:orientation="vertical"
         android:outlineProvider="background"
-        android:paddingStart="36dp"
+        android:paddingStart="@dimen/overlay_pill_padding_horizontal"
         android:paddingTop="14dp"
-        android:paddingEnd="36dp"
+        android:paddingEnd="@dimen/overlay_pill_padding_horizontal"
         android:paddingBottom="14dp">
 
         <TextView

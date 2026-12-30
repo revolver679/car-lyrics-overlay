@@ -237,12 +237,22 @@ class LyricsOverlayService : Service() {
         val previewSizeSp = (settings.fontSizeSp * 0.70f).coerceIn(12f, 18f)
         tvNextLyric?.setTextSize(TypedValue.COMPLEX_UNIT_SP, previewSizeSp)
 
-        val bg = pillContainer?.background?.mutate() as? GradientDrawable
-        if (bg != null) {
+        val container = pillContainer
+        if (container != null) {
             val alpha = ((settings.pillOpacityPercent / 100f) * 255f).toInt().coerceIn(0, 255)
-            val topColor = Color.argb(alpha, 0x23, 0x29, 0x33)
-            val bottomColor = Color.argb(alpha, 0x11, 0x14, 0x1A)
-            bg.colors = intArrayOf(topColor, bottomColor)
+            val topColor = Color.argb(alpha, 0x20, 0x26, 0x30)
+            val bottomColor = Color.argb(alpha, 0x0F, 0x12, 0x18)
+            val strokeAlpha = (0x4D + ((settings.pillOpacityPercent - 30) * 0.4f).toInt()).coerceIn(0x3D, 0x70)
+            val drawable = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(topColor, bottomColor)
+            ).apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dpToPx(48).toFloat()
+                setStroke(dpToPx(1), Color.argb(strokeAlpha, 0xFF, 0xFF, 0xFF))
+            }
+            container.background = drawable
+            container.invalidate()
         }
 
         val params = layoutParams
