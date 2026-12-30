@@ -94,6 +94,11 @@ class MediaSessionTracker(context: Context) {
         controller.transportControls.skipToNext()
     }
 
+    fun skipToPrevious() {
+        val controller = getPreferredController() ?: return
+        controller.transportControls.skipToPrevious()
+    }
+
     private fun getPreferredController(): MediaController? {
         if (!MediaNotificationListener.isEnabled(appContext)) return null
         val controllers = try {
@@ -109,6 +114,7 @@ class MediaSessionTracker(context: Context) {
 
     private fun selectPreferredController(controllers: List<MediaController>): MediaController? {
         val validControllers = controllers.filter { controller ->
+            if (controller.packageName == appContext.packageName) return@filter false
             val title = controller.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
             !title.isNullOrBlank()
         }
