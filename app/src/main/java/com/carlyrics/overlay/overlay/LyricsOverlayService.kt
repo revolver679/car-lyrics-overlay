@@ -288,7 +288,7 @@ class LyricsOverlayService : Service() {
             return
         }
 
-        val snapshot = mediaTracker.pollActiveTrack(settings.syncOffsetMs)
+        val snapshot = mediaTracker.pollActiveTrack(settings.syncOffsetMs + VISUAL_LEAD_COMPENSATION_MS)
         if (snapshot == null || !snapshot.isPlaying) {
             hideOverlay()
             return
@@ -430,16 +430,13 @@ class LyricsOverlayService : Service() {
     private fun animateActiveLyricChange(newText: String) {
         val lyricView = tvActiveLyric ?: return
         lyricView.animate().cancel()
+        lyricView.text = newText
+        lyricView.alpha = 0.25f
+        lyricView.translationY = dpToPx(4).toFloat()
         lyricView.animate()
-            .alpha(0f)
-            .setDuration(FADE_HALF_DURATION_MS)
-            .withEndAction {
-                lyricView.text = newText
-                lyricView.animate()
-                    .alpha(1f)
-                    .setDuration(FADE_HALF_DURATION_MS)
-                    .start()
-            }
+            .alpha(1f)
+            .translationY(0f)
+            .setDuration(FADE_IN_DURATION_MS)
             .start()
     }
 
@@ -480,8 +477,9 @@ class LyricsOverlayService : Service() {
 
         private const val CHANNEL_ID = "car_lyrics_overlay_channel"
         private const val NOTIFICATION_ID = 1001
-        private const val SYNC_INTERVAL_MS = 160L
-        private const val FADE_HALF_DURATION_MS = 75L // 150ms total fade transition
+        private const val SYNC_INTERVAL_MS = 80L
+        private const val FADE_IN_DURATION_MS = 100L
+        private const val VISUAL_LEAD_COMPENSATION_MS = 120
         private const val UNAVAILABLE_DISPLAY_MS = 5_000L
         private const val PREVIEW_LOOP_DURATION_MS = 16_000L
 

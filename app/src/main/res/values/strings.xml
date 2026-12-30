@@ -45,7 +45,7 @@
     <string name="preset_big_screen">Big Screen</string>
 
     <string name="setting_sync_offset">Bluetooth Audio Sync</string>
-    <string name="setting_sync_offset_desc">Compensate car Bluetooth audio delay</string>
+    <string name="setting_sync_offset_desc">Lyrics late → slide +  •  BT audio delayed → slide -</string>
     <string name="setting_font_size">Lyric Font Size</string>
     <string name="setting_font_size_desc">Adjust readability at driving distance</string>
     <string name="setting_pill_opacity">Glass Pill Opacity</string>
