@@ -25,6 +25,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.carlyrics.overlay.databinding.ActivityMainBinding
 import com.carlyrics.overlay.media.MediaNotificationListener
 import com.carlyrics.overlay.overlay.LyricsOverlayService
+import com.carlyrics.overlay.prefs.AutoCardTheme
 import com.carlyrics.overlay.prefs.OverlayPreferences
 import com.google.android.material.button.MaterialButton
 import kotlinx.coroutines.launch
@@ -49,9 +50,31 @@ class MainActivity : AppCompatActivity() {
 
         setupPermissionCards()
         setupPrimaryControls()
+        setupAutoThemeSelector()
         setupPresets()
         setupSliders()
         observeServiceState()
+    }
+
+    private fun setupAutoThemeSelector() {
+        binding.btnThemeMinimal.setOnClickListener { selectAutoTheme(AutoCardTheme.PURE_MINIMAL) }
+        binding.btnThemeGlass.setOnClickListener { selectAutoTheme(AutoCardTheme.MIDNIGHT_GLASS) }
+        binding.btnThemeKaraoke.setOnClickListener { selectAutoTheme(AutoCardTheme.KARAOKE_CENTER) }
+        binding.btnThemeNeon.setOnClickListener { selectAutoTheme(AutoCardTheme.NEON_COCKPIT) }
+        updateAutoThemeHighlight()
+    }
+
+    private fun selectAutoTheme(theme: AutoCardTheme) {
+        preferences.autoCardTheme = theme
+        updateAutoThemeHighlight()
+    }
+
+    private fun updateAutoThemeHighlight() {
+        val selected = preferences.autoCardTheme
+        stylePresetChip(binding.btnThemeMinimal, selected == AutoCardTheme.PURE_MINIMAL)
+        stylePresetChip(binding.btnThemeGlass, selected == AutoCardTheme.MIDNIGHT_GLASS)
+        stylePresetChip(binding.btnThemeKaraoke, selected == AutoCardTheme.KARAOKE_CENTER)
+        stylePresetChip(binding.btnThemeNeon, selected == AutoCardTheme.NEON_COCKPIT)
     }
 
     private fun applySystemBarInsets() {

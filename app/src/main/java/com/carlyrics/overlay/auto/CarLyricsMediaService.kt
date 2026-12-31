@@ -57,9 +57,16 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
     private var lastPlayingState: Boolean? = null
     private var lastArtKey: String? = null
 
+    private val prefListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == OverlayPreferences.KEY_AUTO_CARD_THEME || key == OverlayPreferences.KEY_SYNC_OFFSET_MS) {
+            pollAndUpdate(force = true)
+        }
+    }
+
     override fun onCreate() {
         super.onCreate()
         preferences = OverlayPreferences(this)
+        preferences.registerListener(prefListener)
         mediaTracker = MediaSessionTracker(this)
 
         mediaSession = MediaSessionCompat(this, "CarLyricsAutoMediaSession").apply {
@@ -73,6 +80,7 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
     }
 
     override fun onDestroy() {
+        preferences.unregisterListener(prefListener)
         pollJob?.cancel()
         fetchJob?.cancel()
         serviceScope.cancel()
@@ -230,16 +238,19 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
 
         val displayTitle: String
         val displaySubtitle: String
+        val cardPrevLine: String
         val cardActiveLine: String
         val cardNextLine: String
 
         when (lyricsStatus) {
             LyricsStatus.READY -> {
                 val activeIndex = LrcParser.findActiveIndex(currentLines, snapshot.positionMs)
+                val prevLine = if (activeIndex > 0) currentLines[activeIndex - 1].text else ""
                 val activeLine = if (activeIndex >= 0) currentLines[activeIndex].text else "• • •"
                 val nextLine = currentLines.getOrNull(activeIndex + 1)?.text.orEmpty()
                 displayTitle = "♪ $activeLine"
                 displaySubtitle = nextLine.ifBlank { trackLabel }
+                cardPrevLine = prevLine
                 cardActiveLine = activeLine
                 cardNextLine = nextLine
             }
@@ -248,6 +259,7 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
                 val msg = getString(R.string.overlay_loading_lyrics)
                 displayTitle = msg
                 displaySubtitle = trackLabel
+                cardPrevLine = ""
                 cardActiveLine = msg
                 cardNextLine = snapshot.artist
             }
@@ -256,6 +268,7 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
                 val msg = getString(R.string.overlay_lyrics_unavailable)
                 displayTitle = msg
                 displaySubtitle = trackLabel
+                cardPrevLine = ""
                 cardActiveLine = msg
                 cardNextLine = snapshot.artist
             }
@@ -264,6 +277,7 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
                 val msg = getString(R.string.overlay_offline_lyrics)
                 displayTitle = msg
                 displaySubtitle = trackLabel
+                cardPrevLine = ""
                 cardActiveLine = msg
                 cardNextLine = snapshot.artist
             }
@@ -271,12 +285,14 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
             LyricsStatus.IDLE -> {
                 displayTitle = snapshot.title
                 displaySubtitle = snapshot.artist.ifBlank { getString(R.string.app_name) }
+                cardPrevLine = ""
                 cardActiveLine = snapshot.title
                 cardNextLine = snapshot.artist
             }
         }
 
-        val artKey = "${snapshot.trackKey}|${currentBaseArt != null}|$cardActiveLine|$cardNextLine"
+        val selectedTheme = preferences.autoCardTheme
+        val artKey = "${selectedTheme.key}|${snapshot.trackKey}|${currentBaseArt != null}|$cardPrevLine|$cardActiveLine|$cardNextLine"
 
         publishMetadataIfChanged(
             title = displayTitle,
@@ -288,8 +304,10 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
             artKey = artKey,
             artProvider = {
                 CarArtworkRenderer.renderLyricCard(
+                    theme = selectedTheme,
                     baseArt = baseArt,
                     trackHeader = snapshot.title,
+                    prevLyric = cardPrevLine,
                     activeLyric = cardActiveLine,
                     nextLyric = cardNextLine,
                     progressFraction = progress

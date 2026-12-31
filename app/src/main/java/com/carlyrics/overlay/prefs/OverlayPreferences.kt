@@ -3,12 +3,28 @@ package com.carlyrics.overlay.prefs
 import android.content.Context
 import android.content.SharedPreferences
 
+enum class AutoCardTheme(val key: String) {
+    PURE_MINIMAL("pure_minimal"),
+    MIDNIGHT_GLASS("midnight_glass"),
+    KARAOKE_CENTER("karaoke_center"),
+    NEON_COCKPIT("neon_cockpit");
+
+    companion object {
+        val DEFAULT = PURE_MINIMAL
+
+        fun fromKey(key: String?): AutoCardTheme {
+            return entries.firstOrNull { it.key == key } ?: DEFAULT
+        }
+    }
+}
+
 data class OverlaySettings(
     val syncOffsetMs: Int,
     val fontSizeSp: Float,
     val pillOpacityPercent: Int,
     val bottomMarginDp: Int,
-    val previewModeEnabled: Boolean
+    val previewModeEnabled: Boolean,
+    val autoCardTheme: AutoCardTheme
 )
 
 class OverlayPreferences(context: Context) {
@@ -66,12 +82,19 @@ class OverlayPreferences(context: Context) {
             prefs.edit().putBoolean(KEY_PREVIEW_MODE, value).apply()
         }
 
+    var autoCardTheme: AutoCardTheme
+        get() = AutoCardTheme.fromKey(prefs.getString(KEY_AUTO_CARD_THEME, AutoCardTheme.DEFAULT.key))
+        set(value) {
+            prefs.edit().putString(KEY_AUTO_CARD_THEME, value.key).apply()
+        }
+
     fun snapshot(): OverlaySettings = OverlaySettings(
         syncOffsetMs = syncOffsetMs,
         fontSizeSp = fontSizeSp,
         pillOpacityPercent = pillOpacityPercent,
         bottomMarginDp = bottomMarginDp,
-        previewModeEnabled = previewModeEnabled
+        previewModeEnabled = previewModeEnabled,
+        autoCardTheme = autoCardTheme
     )
 
     fun registerListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
@@ -90,6 +113,7 @@ class OverlayPreferences(context: Context) {
         const val KEY_PILL_OPACITY_PERCENT = "pill_opacity_percent"
         const val KEY_BOTTOM_MARGIN_DP = "bottom_margin_dp"
         const val KEY_PREVIEW_MODE = "preview_mode"
+        const val KEY_AUTO_CARD_THEME = "auto_card_theme"
 
         const val MIN_SYNC_OFFSET_MS = -2000
         const val MAX_SYNC_OFFSET_MS = 2000
