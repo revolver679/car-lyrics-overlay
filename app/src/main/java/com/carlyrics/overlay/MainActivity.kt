@@ -57,7 +57,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupAutoThemeSelector() {
-        binding.btnThemeMinimal.setOnClickListener { selectAutoTheme(AutoCardTheme.PURE_MINIMAL) }
+        binding.btnThemeMinimal.setOnClickListener { selectAutoTheme(AutoCardTheme.ALBUM_ART) }
         binding.btnThemeGlass.setOnClickListener { selectAutoTheme(AutoCardTheme.MIDNIGHT_GLASS) }
         binding.btnThemeKaraoke.setOnClickListener { selectAutoTheme(AutoCardTheme.KARAOKE_CENTER) }
         binding.btnThemeNeon.setOnClickListener { selectAutoTheme(AutoCardTheme.NEON_COCKPIT) }
@@ -71,7 +71,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateAutoThemeHighlight() {
         val selected = preferences.autoCardTheme
-        stylePresetChip(binding.btnThemeMinimal, selected == AutoCardTheme.PURE_MINIMAL)
+        stylePresetChip(binding.btnThemeMinimal, selected == AutoCardTheme.ALBUM_ART)
         stylePresetChip(binding.btnThemeGlass, selected == AutoCardTheme.MIDNIGHT_GLASS)
         stylePresetChip(binding.btnThemeKaraoke, selected == AutoCardTheme.KARAOKE_CENTER)
         stylePresetChip(binding.btnThemeNeon, selected == AutoCardTheme.NEON_COCKPIT)

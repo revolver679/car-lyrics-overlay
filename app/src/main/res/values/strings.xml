@@ -44,8 +44,8 @@
     <string name="preset_balanced">Balanced</string>
     <string name="preset_big_screen">Big Screen</string>
 
-    <string name="section_auto_theme">Android Auto Lyric Theme</string>
-    <string name="theme_pure_minimal">Pure Minimal</string>
+    <string name="section_auto_theme">Android Auto Album Art Style</string>
+    <string name="theme_pure_minimal">Clean Cover</string>
     <string name="theme_midnight_glass">Midnight Glass</string>
     <string name="theme_karaoke_center">Karaoke Center</string>
     <string name="theme_neon_cockpit">Neon Cockpit</string>

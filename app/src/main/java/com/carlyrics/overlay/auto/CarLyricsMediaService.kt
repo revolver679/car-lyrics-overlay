@@ -50,6 +50,7 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
     private val placeholderArt: Bitmap by lazy { CarArtworkRenderer.renderPlaceholderArt() }
     private val defaultScrimmedBase: Bitmap by lazy { CarArtworkRenderer.prepareScrimmedBaseArt(null) }
     private var currentBaseArt: Bitmap? = null
+    private var currentCleanArt: Bitmap? = null
 
     private var lastTitle: String? = null
     private var lastSubtitle: String? = null
@@ -87,6 +88,7 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
         mediaSession.isActive = false
         mediaSession.release()
         currentBaseArt = null
+        currentCleanArt = null
         super.onDestroy()
     }
 
@@ -292,7 +294,11 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
         }
 
         val selectedTheme = preferences.autoCardTheme
-        val artKey = "${selectedTheme.key}|${snapshot.trackKey}|${currentBaseArt != null}|$cardPrevLine|$cardActiveLine|$cardNextLine"
+        val artKey = if (selectedTheme == com.carlyrics.overlay.prefs.AutoCardTheme.ALBUM_ART) {
+            "${selectedTheme.key}|${snapshot.trackKey}|${currentCleanArt != null}"
+        } else {
+            "${selectedTheme.key}|${snapshot.trackKey}|${currentBaseArt != null}|$cardPrevLine|$cardActiveLine|$cardNextLine"
+        }
 
         publishMetadataIfChanged(
             title = displayTitle,
@@ -306,6 +312,7 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
                 CarArtworkRenderer.renderLyricCard(
                     theme = selectedTheme,
                     baseArt = baseArt,
+                    cleanArt = currentCleanArt,
                     trackHeader = snapshot.title,
                     prevLyric = cardPrevLine,
                     activeLyric = cardActiveLine,
@@ -401,6 +408,7 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
 
     private fun refreshAlbumArt() {
         val rawArt = mediaTracker.getActiveAlbumArt()
+        currentCleanArt = rawArt?.let { CarArtworkRenderer.renderCleanAlbumArt(it) }
         currentBaseArt = rawArt?.let { CarArtworkRenderer.prepareScrimmedBaseArt(it) }
     }
 

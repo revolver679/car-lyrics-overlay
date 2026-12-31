@@ -4,13 +4,14 @@ import android.content.Context
 import android.content.SharedPreferences
 
 enum class AutoCardTheme(val key: String) {
+    ALBUM_ART("album_art"),
     PURE_MINIMAL("pure_minimal"),
     MIDNIGHT_GLASS("midnight_glass"),
     KARAOKE_CENTER("karaoke_center"),
     NEON_COCKPIT("neon_cockpit");
 
     companion object {
-        val DEFAULT = PURE_MINIMAL
+        val DEFAULT = ALBUM_ART
 
         fun fromKey(key: String?): AutoCardTheme {
             return entries.firstOrNull { it.key == key } ?: DEFAULT

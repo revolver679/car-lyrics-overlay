@@ -87,11 +87,41 @@ object CarArtworkRenderer {
     }
 
     /**
+     * Renders a crisp 512x512 clean square copy of Spotify's original album art (no text overlay)
+     * so Android Auto produces a rich colorful ambient background blur and clean side cover.
+     */
+    fun renderCleanAlbumArt(source: Bitmap?): Bitmap {
+        if (source == null) return renderPlaceholderArt()
+        val output = Bitmap.createBitmap(SIZE_PX, SIZE_PX, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(output)
+        val bitmapShader = BitmapShader(source, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+        val scale = maxOf(
+            SIZE_PX.toFloat() / source.width.coerceAtLeast(1),
+            SIZE_PX.toFloat() / source.height.coerceAtLeast(1)
+        )
+        val dx = (SIZE_PX - source.width * scale) * 0.5f
+        val dy = (SIZE_PX - source.height * scale) * 0.5f
+        val matrix = Matrix().apply {
+            setScale(scale, scale)
+            postTranslate(dx, dy)
+        }
+        bitmapShader.setLocalMatrix(matrix)
+
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = bitmapShader
+            isFilterBitmap = true
+        }
+        canvas.drawRect(0f, 0f, SIZE_PX.toFloat(), SIZE_PX.toFloat(), paint)
+        return output
+    }
+
+    /**
      * Renders big, bold synchronized lyrics styled with [theme].
      */
     fun renderLyricCard(
         theme: AutoCardTheme,
         baseArt: Bitmap,
+        cleanArt: Bitmap?,
         trackHeader: String,
         prevLyric: String,
         activeLyric: String,
@@ -99,6 +129,8 @@ object CarArtworkRenderer {
         progressFraction: Float
     ): Bitmap {
         return when (theme) {
+            AutoCardTheme.ALBUM_ART -> cleanArt ?: renderPlaceholderArt()
+
             AutoCardTheme.PURE_MINIMAL -> renderPureMinimal(
                 trackHeader,
                 activeLyric,
