@@ -5,7 +5,6 @@ import android.content.SharedPreferences
 
 enum class AutoCardTheme(val key: String) {
     ALBUM_ART("album_art"),
-    PURE_MINIMAL("pure_minimal"),
     MIDNIGHT_GLASS("midnight_glass"),
     KARAOKE_CENTER("karaoke_center"),
     NEON_COCKPIT("neon_cockpit");

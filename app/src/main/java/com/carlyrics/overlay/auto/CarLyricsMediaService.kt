@@ -227,7 +227,7 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
             lyricsStatus = LyricsStatus.LOADING
             refreshAlbumArt()
             fetchLyrics(snapshot.trackKey, snapshot.artist, snapshot.title, snapshot.durationMs)
-        } else if (currentBaseArt == null) {
+        } else if (currentBaseArt == null || currentCleanArt == null) {
             refreshAlbumArt()
         }
 

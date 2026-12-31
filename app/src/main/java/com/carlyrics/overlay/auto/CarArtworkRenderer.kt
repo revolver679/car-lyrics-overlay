@@ -131,13 +131,6 @@ object CarArtworkRenderer {
         return when (theme) {
             AutoCardTheme.ALBUM_ART -> cleanArt ?: renderPlaceholderArt()
 
-            AutoCardTheme.PURE_MINIMAL -> renderPureMinimal(
-                trackHeader,
-                activeLyric,
-                nextLyric,
-                progressFraction
-            )
-
             AutoCardTheme.MIDNIGHT_GLASS -> renderMidnightGlass(
                 baseArt,
                 trackHeader,
