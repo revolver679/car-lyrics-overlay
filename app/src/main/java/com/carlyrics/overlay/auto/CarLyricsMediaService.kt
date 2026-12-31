@@ -48,7 +48,8 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
     private var lyricsStatus: LyricsStatus = LyricsStatus.IDLE
 
     private val placeholderArt: Bitmap by lazy { CarArtworkRenderer.renderPlaceholderArt() }
-    private var currentArtBitmap: Bitmap? = null
+    private val defaultScrimmedBase: Bitmap by lazy { CarArtworkRenderer.prepareScrimmedBaseArt(null) }
+    private var currentBaseArt: Bitmap? = null
 
     private var lastTitle: String? = null
     private var lastSubtitle: String? = null
@@ -77,7 +78,7 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
         serviceScope.cancel()
         mediaSession.isActive = false
         mediaSession.release()
-        currentArtBitmap = null
+        currentBaseArt = null
         super.onDestroy()
     }
 
@@ -102,7 +103,7 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
         val liveSubtitle = if (!MediaNotificationListener.isEnabled(this)) {
             "Aktifkan Notification Access di HP terlebih dahulu"
         } else {
-            "Tampilkan lirik Spotify real-time di kartu samping Maps"
+            "Tampilkan lirik besar Spotify real-time di kartu samping Maps"
         }
 
         val items = mutableListOf(
@@ -189,7 +190,7 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
                 positionMs = 0L,
                 isPlaying = false,
                 artKey = "placeholder",
-                artBitmap = placeholderArt,
+                artProvider = { placeholderArt },
                 force = force
             )
             return
@@ -216,15 +217,21 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
             lyricsStatus = LyricsStatus.LOADING
             refreshAlbumArt()
             fetchLyrics(snapshot.trackKey, snapshot.artist, snapshot.title, snapshot.durationMs)
-        } else if (currentArtBitmap == null) {
+        } else if (currentBaseArt == null) {
             refreshAlbumArt()
         }
 
-        val artBitmap = currentArtBitmap ?: placeholderArt
-        val artKey = if (currentArtBitmap != null) snapshot.trackKey else "placeholder"
+        val baseArt = currentBaseArt ?: defaultScrimmedBase
+        val progress = if (snapshot.durationMs > 0L) {
+            (snapshot.positionMs.toFloat() / snapshot.durationMs.toFloat()).coerceIn(0f, 1f)
+        } else {
+            0f
+        }
 
         val displayTitle: String
         val displaySubtitle: String
+        val cardActiveLine: String
+        val cardNextLine: String
 
         when (lyricsStatus) {
             LyricsStatus.READY -> {
@@ -233,28 +240,43 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
                 val nextLine = currentLines.getOrNull(activeIndex + 1)?.text.orEmpty()
                 displayTitle = "♪ $activeLine"
                 displaySubtitle = nextLine.ifBlank { trackLabel }
+                cardActiveLine = activeLine
+                cardNextLine = nextLine
             }
 
             LyricsStatus.LOADING -> {
-                displayTitle = getString(R.string.overlay_loading_lyrics)
+                val msg = getString(R.string.overlay_loading_lyrics)
+                displayTitle = msg
                 displaySubtitle = trackLabel
+                cardActiveLine = msg
+                cardNextLine = snapshot.artist
             }
 
             LyricsStatus.UNAVAILABLE -> {
-                displayTitle = getString(R.string.overlay_lyrics_unavailable)
+                val msg = getString(R.string.overlay_lyrics_unavailable)
+                displayTitle = msg
                 displaySubtitle = trackLabel
+                cardActiveLine = msg
+                cardNextLine = snapshot.artist
             }
 
             LyricsStatus.OFFLINE -> {
-                displayTitle = getString(R.string.overlay_offline_lyrics)
+                val msg = getString(R.string.overlay_offline_lyrics)
+                displayTitle = msg
                 displaySubtitle = trackLabel
+                cardActiveLine = msg
+                cardNextLine = snapshot.artist
             }
 
             LyricsStatus.IDLE -> {
                 displayTitle = snapshot.title
                 displaySubtitle = snapshot.artist.ifBlank { getString(R.string.app_name) }
+                cardActiveLine = snapshot.title
+                cardNextLine = snapshot.artist
             }
         }
+
+        val artKey = "${snapshot.trackKey}|${currentBaseArt != null}|$cardActiveLine|$cardNextLine"
 
         publishMetadataIfChanged(
             title = displayTitle,
@@ -264,7 +286,15 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
             positionMs = snapshot.positionMs,
             isPlaying = snapshot.isPlaying,
             artKey = artKey,
-            artBitmap = artBitmap,
+            artProvider = {
+                CarArtworkRenderer.renderLyricCard(
+                    baseArt = baseArt,
+                    trackHeader = snapshot.title,
+                    activeLyric = cardActiveLine,
+                    nextLyric = cardNextLine,
+                    progressFraction = progress
+                )
+            },
             force = force
         )
     }
@@ -278,7 +308,7 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
             positionMs = 0L,
             isPlaying = false,
             artKey = "placeholder",
-            artBitmap = placeholderArt,
+            artProvider = { placeholderArt },
             force = force
         )
     }
@@ -291,7 +321,7 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
         positionMs: Long,
         isPlaying: Boolean,
         artKey: String,
-        artBitmap: Bitmap,
+        artProvider: () -> Bitmap,
         force: Boolean
     ) {
         val metadataChanged = force ||
@@ -311,7 +341,7 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
                 .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, subtitle)
                 .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, album)
                 .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, durationMs)
-                .putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, artBitmap)
+                .putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, artProvider())
                 .build()
             mediaSession.setMetadata(metadata)
         }
@@ -353,7 +383,7 @@ class CarLyricsMediaService : MediaBrowserServiceCompat() {
 
     private fun refreshAlbumArt() {
         val rawArt = mediaTracker.getActiveAlbumArt()
-        currentArtBitmap = rawArt?.let { CarArtworkRenderer.renderRoundedAlbumArt(it) }
+        currentBaseArt = rawArt?.let { CarArtworkRenderer.prepareScrimmedBaseArt(it) }
     }
 
     private fun fetchLyrics(
